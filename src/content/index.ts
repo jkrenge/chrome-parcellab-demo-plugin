@@ -35,13 +35,17 @@ type TextReplaceState = {
   originalText: string;
 };
 
-type InsertAfterState = {
+type InsertState = {
   action: 'insert-after';
+  element: HTMLElement;
+  insertedNode: HTMLElement;
+} | {
+  action: 'insert-embed';
   element: HTMLElement;
   insertedNode: HTMLElement;
 };
 
-type AppliedState = HideState | ReplaceState | TextReplaceState | InsertAfterState;
+type AppliedState = HideState | ReplaceState | TextReplaceState | InsertState;
 
 type PickerState = {
   action: ModificationAction;
@@ -329,7 +333,14 @@ function createController(): Controller {
   }
 
   function applyRule(rule: SavedModification): void {
-    const element = document.querySelector(rule.selector);
+    const previousState = appliedStates.get(rule.id);
+    if (previousState?.action === 'insert-embed' && !previousState.element.isConnected) {
+      restoreRule(rule.id);
+    }
+    // Inserting a sibling can shift nth-of-type selectors. Keep the original anchor.
+    const element = previousState?.action === 'insert-embed' && previousState.element.isConnected
+      ? previousState.element
+      : document.querySelector(rule.selector);
 
     if (!(element instanceof HTMLElement)) {
       return;
@@ -379,6 +390,34 @@ function createController(): Controller {
       return;
     }
 
+    if ((demoConfig?.kind === 'track-and-trace' || demoConfig?.kind === 'returns-portal') &&
+        (demoConfig.embedPlacement === 'before' || demoConfig.embedPlacement === 'after')) {
+      let state = appliedStates.get(rule.id);
+      if (state && state.action !== 'insert-embed') {
+        restoreRule(rule.id);
+        state = undefined;
+      }
+      let container = state?.action === 'insert-embed' ? state.insertedNode : undefined;
+      if (!container?.isConnected) {
+        container = document.createElement('div');
+        container.id = `parcellab-embed-${rule.id}`;
+        element.insertAdjacentElement(demoConfig.embedPlacement === 'after' ? 'afterend' : 'beforebegin', container);
+        appliedStates.set(rule.id, { action: 'insert-embed', element, insertedNode: container });
+      } else if ((demoConfig.embedPlacement === 'after' ? container.previousElementSibling : container.nextElementSibling) !== element) {
+        element.insertAdjacentElement(demoConfig.embedPlacement === 'after' ? 'afterend' : 'beforebegin', container);
+      }
+      if (demoConfig.kind === 'track-and-trace') {
+        renderTrackAndTraceRule(container, rule);
+      } else {
+        renderReturnsPortalRule(container, rule);
+      }
+      return;
+    }
+
+    if (appliedStates.get(rule.id)?.action === 'insert-embed') {
+      restoreRule(rule.id);
+    }
+
     const state = appliedStates.get(rule.id);
     if (!state) {
       appliedStates.set(rule.id, {
@@ -423,6 +462,12 @@ function createController(): Controller {
       return;
     }
 
+    if (state.action === 'insert-embed' || state.action === 'insert-after') {
+      state.insertedNode.remove();
+      appliedStates.delete(ruleId);
+      return;
+    }
+
     if (!state.element.isConnected) {
       appliedStates.delete(ruleId);
       return;
@@ -440,10 +485,6 @@ function createController(): Controller {
       }
     } else if (state.action === 'text-replace') {
       state.element.textContent = state.originalText;
-    } else if (state.action === 'insert-after') {
-      if (state.insertedNode.isConnected) {
-        state.insertedNode.remove();
-      }
     } else {
       state.element.innerHTML = state.originalHtml;
     }
@@ -474,7 +515,9 @@ function createController(): Controller {
     showToast(
       action === 'hide'
         ? 'Selection mode: click any element to hide it. Press Escape to cancel.'
-        : 'Selection mode: click any element to replace its contents. Press Escape to cancel.'
+        : isSiblingEmbed(demoConfig)
+          ? `Selection mode: click an element to insert the widget ${demoConfig.embedPlacement} it. Press Escape to cancel.`
+          : 'Selection mode: click any element to replace its contents. Press Escape to cancel.'
     );
   }
 
@@ -558,7 +601,9 @@ function createController(): Controller {
         ? `Saved demo rule for ${summary}. Reloading to apply local CSP bypass.`
         : rule.action === 'hide'
           ? `Saved hide rule for ${summary}.`
-          : `Saved replacement rule for ${summary}.`
+          : isSiblingEmbed(savedDemoConfig)
+            ? `Saved widget ${savedDemoConfig.embedPlacement} ${summary}.`
+            : `Saved replacement rule for ${summary}.`
     );
 
     try {
@@ -597,7 +642,7 @@ function createController(): Controller {
     overlay.style.width = `${rect.width}px`;
     overlay.style.height = `${rect.height}px`;
 
-    tooltip.textContent = `${pickerState.action === 'hide' ? 'Hide' : 'Replace'} ${summarizeElement(
+    tooltip.textContent = `${pickerState.action === 'hide' ? 'Hide' : isSiblingEmbed(pickerState.demoConfig) ? `Insert ${pickerState.demoConfig.embedPlacement}` : 'Replace'} ${summarizeElement(
       pickerState.hoveredElement
     )}`;
     tooltip.style.top = `${Math.max(12, rect.top - 34)}px`;
@@ -605,6 +650,11 @@ function createController(): Controller {
   }
 
   return { init };
+}
+
+function isSiblingEmbed(config?: DemoConfig): config is Extract<DemoConfig, { kind: 'track-and-trace' | 'returns-portal' }> & { embedPlacement: 'before' | 'after' } {
+  return (config?.kind === 'track-and-trace' || config?.kind === 'returns-portal') &&
+    (config.embedPlacement === 'before' || config.embedPlacement === 'after');
 }
 
 function normalizeCurrentUrl(): string {
