@@ -20,6 +20,7 @@ const RETURNS_IFRAME_FIX_SCRIPT_ID = 'parcellab-returns-iframe-fix';
 const OSP_IFRAME_FIX_SCRIPT_ID = 'parcellab-osp-iframe-fix';
 const DEMO_PAGE_CSP_RULE_ID_START = 20_000;
 const RETURNS_PORTAL_FRAME_CSP_RULE_ID_START = 21_000;
+const OSP_FRAME_CSP_RULE_ID_START = 22_000;
 const RETURNS_PORTAL_CSP_RULE_LIMIT = 1_000;
 const RETURNS_PORTAL_FRAME_DOMAIN = 'returns-app.parcellab.com';
 const UPDATE_CHECK_ALARM = 'check-update';
@@ -305,7 +306,7 @@ async function syncDemoCspRules(
       (rule) =>
         rule.id >= DEMO_PAGE_CSP_RULE_ID_START &&
         rule.id <
-          RETURNS_PORTAL_FRAME_CSP_RULE_ID_START +
+          OSP_FRAME_CSP_RULE_ID_START +
             RETURNS_PORTAL_CSP_RULE_LIMIT
     )
     .map((rule) => rule.id);
@@ -346,6 +347,17 @@ async function syncDemoCspRules(
         RETURNS_PORTAL_FRAME_CSP_RULE_ID_START + index,
         initiatorDomain
       )
+    ),
+    ...Array.from(new Set(
+      rules
+        .filter((rule) => rule.demoConfig?.kind === 'track-and-trace' &&
+          rule.demoConfig.ospVersion === 'ospv7')
+        .map((rule) => new URL(resolveRuleScopeUrl(rule)).hostname)
+    ))
+      .sort()
+      .slice(0, RETURNS_PORTAL_CSP_RULE_LIMIT)
+      .map((initiatorDomain, index) =>
+        createOspFrameCspRule(OSP_FRAME_CSP_RULE_ID_START + index, initiatorDomain)
     )
   ];
 
@@ -384,6 +396,23 @@ function createReturnsPortalFrameCspRule(
     action: createRemoveCspHeadersAction(),
     condition: {
       requestDomains: [RETURNS_PORTAL_FRAME_DOMAIN],
+      initiatorDomains: [initiatorDomain],
+      resourceTypes: [chrome.declarativeNetRequest.ResourceType.SUB_FRAME]
+    }
+  };
+}
+
+function createOspFrameCspRule(
+  id: number,
+  initiatorDomain: string
+): chrome.declarativeNetRequest.Rule {
+  return {
+    id,
+    priority: 1,
+    action: createRemoveCspHeadersAction(),
+    condition: {
+      // Only OSP documents embedded by saved OSPv7 demo sites need this override.
+      regexFilter: '^https://product-api\\.parcellab\\.com/(track/order-info([/?]|$)|order-info/)',
       initiatorDomains: [initiatorDomain],
       resourceTypes: [chrome.declarativeNetRequest.ResourceType.SUB_FRAME]
     }
