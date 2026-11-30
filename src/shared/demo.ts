@@ -33,6 +33,7 @@ type LegacyTrackAndTraceConfig = {
 
 export const DEFAULT_DEMO_DRAFT_CONFIG: DemoDraftConfig = {
   plugin: 'track-and-trace',
+  embedPlacement: 'replace',
   ospVersion: 'ospv5',
   ospKey: '',
   accountId: '1612197',
@@ -273,6 +274,7 @@ export function normalizeDemoConfig(
   if ('kind' in value && value.kind === 'returns-portal') {
     return {
       kind: 'returns-portal',
+      embedPlacement: 'embedPlacement' in value && (value.embedPlacement === 'before' || value.embedPlacement === 'after') ? value.embedPlacement : 'replace',
       accountName: value.accountName,
       portalCode: value.portalCode,
       lang: value.lang
@@ -338,6 +340,7 @@ export function normalizeDemoConfig(
   if ('kind' in value && value.kind === 'track-and-trace') {
     return {
       kind: 'track-and-trace',
+      embedPlacement: 'embedPlacement' in value && (value.embedPlacement === 'before' || value.embedPlacement === 'after') ? value.embedPlacement : 'replace',
       ospVersion: 'ospVersion' in value && value.ospVersion === 'ospv7' ? 'ospv7' : 'ospv5',
       ospKey: 'ospKey' in value && typeof value.ospKey === 'string' ? value.ospKey : '',
       userId: value.userId,
@@ -357,6 +360,7 @@ export function normalizeDemoConfig(
   if ('userId' in value) {
     return {
       kind: 'track-and-trace',
+      embedPlacement: 'embedPlacement' in value && (value.embedPlacement === 'before' || value.embedPlacement === 'after') ? value.embedPlacement : 'replace',
       ospVersion: 'ospVersion' in value && value.ospVersion === 'ospv7' ? 'ospv7' : 'ospv5',
       ospKey: 'ospKey' in value && typeof value.ospKey === 'string' ? value.ospKey : '',
       userId: value.userId,
@@ -386,6 +390,7 @@ export function normalizeDemoDraftConfig(
 
   return {
     plugin,
+    embedPlacement: value?.embedPlacement === 'before' || value?.embedPlacement === 'after' ? value.embedPlacement : 'replace',
     ospVersion: value?.ospVersion === 'ospv7' ? 'ospv7' : 'ospv5',
     ospKey: typeof value?.ospKey === 'string' ? value.ospKey : '',
     accountId:
@@ -455,6 +460,7 @@ export function buildDemoConfigFromDraft(
   if (draft.plugin === 'returns-portal') {
     return {
       kind: 'returns-portal',
+      embedPlacement: draft.embedPlacement,
       accountName: draft.accountId.trim(),
       portalCode: draft.portalCode.trim(),
       lang: draft.lang
@@ -514,6 +520,7 @@ export function buildDemoConfigFromDraft(
 
   return {
     kind: 'track-and-trace',
+    embedPlacement: draft.embedPlacement,
     ospVersion: draft.ospVersion,
     ospKey: draft.ospKey.trim(),
     userId: draft.accountId.trim(),
@@ -535,6 +542,7 @@ export function mergeDemoConfigIntoDraft(
     return {
       ...draft,
       plugin: 'returns-portal',
+      embedPlacement: config.embedPlacement ?? 'replace',
       accountId: config.accountName,
       portalCode: config.portalCode,
       lang: config.lang
@@ -605,6 +613,7 @@ export function mergeDemoConfigIntoDraft(
   return {
     ...draft,
     plugin: 'track-and-trace',
+    embedPlacement: config.embedPlacement ?? 'replace',
     ospVersion: config.ospVersion ?? 'ospv5',
     ospKey: config.ospKey ?? '',
     accountId: config.userId,

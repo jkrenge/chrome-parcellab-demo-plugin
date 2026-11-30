@@ -695,6 +695,24 @@ export default function App() {
                 </div>
               </label>
             </div>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-slate-500">Embed placement</span>
+              <div className="relative">
+                <select
+                  className="h-8 w-full appearance-none rounded-md border border-slate-300 bg-white px-2 pr-7 text-xs text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  value={draftConfig.embedPlacement}
+                  onChange={(event) => updateDraftConfig((current) => ({
+                    ...current,
+                    embedPlacement: event.target.value === 'before' || event.target.value === 'after' ? event.target.value : 'replace'
+                  }))}
+                >
+                  <option value="replace">Replace selected element’s contents</option>
+                  <option value="before">Insert before selected element</option>
+                  <option value="after">Insert after selected element</option>
+                </select>
+                <SelectChevronSmall />
+              </div>
+            </label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 className="inline-flex h-9 w-full items-center justify-center whitespace-nowrap rounded-md bg-blue-600 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-default disabled:bg-blue-300"
@@ -769,6 +787,24 @@ export default function App() {
                 </div>
               </label>
             </div>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-slate-500">Embed placement</span>
+              <div className="relative">
+                <select
+                  className="h-8 w-full appearance-none rounded-md border border-slate-300 bg-white px-2 pr-7 text-xs text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  value={draftConfig.embedPlacement}
+                  onChange={(event) => updateDraftConfig((current) => ({
+                    ...current,
+                    embedPlacement: event.target.value === 'before' || event.target.value === 'after' ? event.target.value : 'replace'
+                  }))}
+                >
+                  <option value="replace">Replace selected element’s contents</option>
+                  <option value="before">Insert before selected element</option>
+                  <option value="after">Insert after selected element</option>
+                </select>
+                <SelectChevronSmall />
+              </div>
+            </label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 className="inline-flex h-9 w-full items-center justify-center whitespace-nowrap rounded-md bg-blue-600 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-default disabled:bg-blue-300"

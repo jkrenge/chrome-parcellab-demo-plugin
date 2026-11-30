@@ -31,10 +31,13 @@ export type SupportedLanguage =
   | 'ja'
   | 'ko';
 
+export type EmbedPlacement = 'replace' | 'before' | 'after';
+
 export type OspVersion = 'ospv5' | 'ospv7';
 
 export type TrackAndTraceConfig = {
   kind: 'track-and-trace';
+  embedPlacement?: EmbedPlacement;
   ospVersion?: OspVersion;
   ospKey?: string;
   userId: string;
@@ -44,6 +47,7 @@ export type TrackAndTraceConfig = {
 
 export type ReturnsPortalConfig = {
   kind: 'returns-portal';
+  embedPlacement?: EmbedPlacement;
   accountName: string;
   portalCode: string;
   lang: SupportedLanguage;
@@ -111,6 +115,7 @@ export type DemoConfig =
 
 export type DemoDraftConfig = {
   plugin: DemoPluginKind;
+  embedPlacement: EmbedPlacement;
   ospVersion: OspVersion;
   ospKey: string;
   accountId: string;
