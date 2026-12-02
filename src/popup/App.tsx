@@ -128,6 +128,10 @@ export default function App() {
     latestVersion: string;
     releaseUrl: string;
   } | null>(null);
+  const currentVersion = chrome.runtime.getManifest().version;
+  const updateAvailable = updateInfo !== null && isNewerVersion(updateInfo.latestVersion, currentVersion);
+  const isLatestVersion = updateInfo !== null && !updateAvailable && !isNewerVersion(currentVersion, updateInfo.latestVersion);
+  const releasesUrl = updateInfo?.releaseUrl || 'https://github.com/jkrenge/chrome-parcellab-demo-plugin/releases';
   const canStartReplaceSelection =
     !isHydrating &&
     activeTab.supported &&
@@ -206,8 +210,7 @@ export default function App() {
       if (!res.ok) return;
       const data = (await res.json()) as { tag_name?: string; html_url?: string };
       const latest = data.tag_name?.replace(/^v/, '') ?? '';
-      const current = chrome.runtime.getManifest().version;
-      if (latest && isNewerVersion(latest, current)) {
+      if (latest) {
         setUpdateInfo({ latestVersion: latest, releaseUrl: data.html_url ?? '' });
       }
     } catch {
@@ -579,19 +582,33 @@ export default function App() {
           </div>
         </header>
 
-        {updateInfo ? (
+        {updateAvailable && updateInfo ? (
           <a
-            href={updateInfo.releaseUrl}
+            href={releasesUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 transition hover:bg-amber-100"
           >
             <span>
-              v{updateInfo.latestVersion} available — you're on v{chrome.runtime.getManifest().version}
+              v{updateInfo.latestVersion} available — you're on v{currentVersion}
             </span>
             <span className="font-semibold">Download &rarr;</span>
           </a>
-        ) : null}
+        ) : (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+            <span>
+              v{currentVersion}{isLatestVersion ? " — You're running the latest version" : ''}
+            </span>
+            <a
+              href={releasesUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 hover:text-slate-700 hover:underline"
+            >
+              See in GitHub &rarr;
+            </a>
+          </div>
+        )}
 
         {/* Plugin tabs */}
         <nav className="flex gap-1">
